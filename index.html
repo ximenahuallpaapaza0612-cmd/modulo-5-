@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YPFB — Dashboard Financiero | Análisis Horizontal 2023–2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --green:  #88CEA3;
+    --blue:   #88B3CE;
+    --purple: #CE88B3;
+    --sand:   #CEA388;
+    --green-d: #5faf82;
+    --blue-d:  #5f92ae;
+    --purple-d:#ae5f92;
+    --sand-d:  #ae825f;
+    --bg:      #f4f6f9;
+    --surface: #ffffff;
+    --text:    #1a2340;
+    --text-2:  #4a5568;
+    --text-3:  #7a8599;
+    --border:  #e2e8f0;
+    --shadow:  0 2px 12px rgba(26,35,64,.08);
+    --shadow-md: 0 4px 24px rgba(26,35,64,.12);
+    --radius:  12px;
+    --radius-sm: 8px;
+    --font-display: 'Georgia', 'Times New Roman', serif;
+    --font-body: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Consolas', 'Courier New', monospace;
+    --transition: all .22s cubic-bezier(.4,0,.2,1);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--text);
+    color: #fff;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 72px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,.24);
+  }
+  .header-brand { display: flex; align-items: center; gap: 16px; }
+  .header-logo {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 18px; font-weight: bold; color: #fff;
+    letter-spacing: -1px;
+  }
+  .header-title { line-height: 1.2; }
+  .header-title h1 { font-family: var(--font-display); font-size: 18px; font-weight: bold; letter-spacing: .5px; }
+  .header-title p { font-size: 11px; color: rgba(255,255,255,.55); letter-spacing: 1.5px; text-transform: uppercase; }
+  .header-meta { display: flex; align-items: center; gap: 20px; }
+  .header-badge {
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px; padding: 4px 14px; font-size: 11px; color: rgba(255,255,255,.7);
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .header-period {
+    font-size: 13px; color: rgba(255,255,255,.8);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .period-pill {
+    background: linear-gradient(90deg, var(--green), var(--blue));
+    color: #fff; border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 600;
+  }
+  .data-source-indicator {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: rgba(255,255,255,.5);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .dot.orange { background: #f6c000; }
+
+  /* ── NAV ── */
+  .nav-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; gap: 2px;
+    position: sticky; top: 72px; z-index: 99;
+    box-shadow: var(--shadow);
+  }
+  .nav-tab {
+    padding: 16px 22px; cursor: pointer; font-size: 13px; font-weight: 500;
+    color: var(--text-3); border-bottom: 3px solid transparent;
+    transition: var(--transition); white-space: nowrap; user-select: none;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .nav-tab:hover { color: var(--text); border-bottom-color: var(--border); }
+  .nav-tab.active { color: var(--text); border-bottom-color: var(--green-d); font-weight: 600; }
+  .nav-tab .tab-icon { font-size: 14px; }
+
+  /* ── MAIN LAYOUT ── */
+  .main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ── SECTION HEADERS ── */
+  .section-title {
+    font-family: var(--font-display); font-size: 22px; font-weight: bold;
+    color: var(--text); margin-bottom: 4px; letter-spacing: -.3px;
+  }
+  .section-subtitle { font-size: 12px; color: var(--text-3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 24px; }
+  .section-divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .kpi-card {
+    background: var(--surface); border-radius: var(--radius); padding: 20px 22px;
+    box-shadow: var(--shadow); border-left: 4px solid transparent;
+    position: relative; overflow: hidden; transition: var(--transition);
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .kpi-card.green  { border-left-color: var(--green); }
+  .kpi-card.blue   { border-left-color: var(--blue); }
+  .kpi-card.purple { border-left-color: var(--purple); }
+  .kpi-card.sand   { border-left-color: var(--sand); }
+  .kpi-card::after {
+    content: ''; position: absolute; right: -20px; top: -20px;
+    width: 80px; height: 80px; border-radius: 50%; opacity: .07;
+  }
+  .kpi-card.green::after  { background: var(--green); }
+  .kpi-card.blue::after   { background: var(--blue); }
+  .kpi-card.purple::after { background: var(--purple); }
+  .kpi-card.sand::after   { background: var(--sand); }
+  .kpi-label { font-size: 11px; color: var(--text-3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .kpi-value { font-family: var(--font-display); font-size: 26px; font-weight: bold; color: var(--text); line-height: 1; }
+  .kpi-sub { font-size: 11px; color: var(--text-3); margin-top: 6px; }
+  .kpi-icon { font-size: 22px; margin-bottom: 8px; }
+
+  /* ── PANELS ── */
+  .panel {
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px;
+  }
+  .panel-header {
+    padding: 18px 22px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .panel-title { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .panel-title span { font-size: 16px; }
+  .panel-body { padding: 20px 22px; }
+
+  /* ── GRID COLS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  @media(max-width:900px){ .grid-2,.grid-3 { grid-template-columns: 1fr; } }
+
+  /* ── TABLE ── */
+  .table-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .search-input {
+    padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 13px; color: var(--text); outline: none; width: 220px; transition: var(--transition);
+  }
+  .search-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(136,206,163,.15); }
+  .filter-select {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 13px; color: var(--text); outline: none; background: var(--surface);
+    cursor: pointer; transition: var(--transition);
+  }
+  .filter-select:focus { border-color: var(--blue); }
+  .btn {
+    padding: 8px 16px; border-radius: var(--radius-sm); border: none; cursor: pointer;
+    font-size: 12px; font-weight: 600; letter-spacing: .3px; transition: var(--transition);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-2); }
+  .btn-outline:hover { background: var(--bg); border-color: var(--text-3); }
+  .btn-green  { background: var(--green);  color: #fff; }
+  .btn-green:hover  { background: var(--green-d); }
+  .btn-blue   { background: var(--blue);   color: #fff; }
+  .btn-blue:hover   { background: var(--blue-d); }
+  .btn-purple { background: var(--purple); color: #fff; }
+  .btn-purple:hover { background: var(--purple-d); }
+  .btn-sand   { background: var(--sand);   color: #fff; }
+  .btn-sand:hover   { background: var(--sand-d); }
+  .btn-danger { background: #e53e3e; color: #fff; }
+  .btn-danger:hover { background: #c53030; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: var(--bg); padding: 10px 14px; text-align: left;
+    font-size: 11px; font-weight: 700; color: var(--text-2);
+    letter-spacing: .8px; text-transform: uppercase; border-bottom: 2px solid var(--border);
+    cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  th:hover { background: var(--border); }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(136,206,163,.06); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .badge-up   { background: rgba(136,206,163,.18); color: #2e7d56; }
+  .badge-down { background: rgba(206,136,179,.18); color: #8e3a6a; }
+  .badge-neutral { background: var(--bg); color: var(--text-3); }
+  .num { font-family: var(--font-mono); text-align: right; }
+  .num-positive { color: #2e7d56; }
+  .num-negative { color: #c53030; }
+
+  /* ── CHART WRAPPER ── */
+  .chart-wrap { position: relative; padding: 10px 0; }
+  .chart-actions { display: flex; gap: 6px; }
+  .chart-toggle-btn {
+    background: none; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 5px 10px; font-size: 11px; cursor: pointer; color: var(--text-2); transition: var(--transition);
+  }
+  .chart-toggle-btn:hover { background: var(--bg); }
+
+  /* ── DATA MANAGEMENT ── */
+  .data-mgmt {
+    background: linear-gradient(135deg, var(--text) 0%, #2d3a5e 100%);
+    border-radius: var(--radius); padding: 24px 28px; margin-bottom: 28px; color: #fff;
+  }
+  .data-mgmt-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: 4px; }
+  .data-mgmt-head { font-family: var(--font-display); font-size: 20px; margin-bottom: 20px; }
+  .data-mgmt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .data-action-card {
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
+    border-radius: var(--radius-sm); padding: 16px 18px; cursor: pointer; transition: var(--transition);
+  }
+  .data-action-card:hover { background: rgba(255,255,255,.13); transform: translateY(-2px); }
+  .data-action-card .icon { font-size: 22px; margin-bottom: 8px; }
+  .data-action-card .label { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+  .data-action-card .desc { font-size: 11px; color: rgba(255,255,255,.5); }
+  #fileInput { display: none; }
+  .status-bar {
+    margin-top: 14px; padding: 10px 16px; border-radius: var(--radius-sm);
+    font-size: 12px; display: none; align-items: center; gap: 8px;
+  }
+  .status-bar.show { display: flex; }
+  .status-bar.processing { background: rgba(136,179,206,.2); color: #88B3CE; border: 1px solid rgba(136,179,206,.3); }
+  .status-bar.success   { background: rgba(136,206,163,.2); color: #88CEA3; border: 1px solid rgba(136,206,163,.3); }
+  .status-bar.error     { background: rgba(229,62,62,.15);  color: #fc8181; border: 1px solid rgba(229,62,62,.25); }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(136,179,206,.3); border-top-color: var(--blue); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── INFORME ── */
+  .report-block { margin-bottom: 10px; }
+  .report-line {
+    padding: 10px 14px; background: var(--bg); border-radius: var(--radius-sm);
+    font-size: 13px; color: var(--text-2); border-left: 3px solid var(--green);
+    margin-bottom: 6px; line-height: 1.55;
+  }
+  .report-line.down { border-left-color: var(--purple); }
+
+  /* ── METODOLOGIA ACCORDION ── */
+  .accordion-item { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; overflow: hidden; }
+  .accordion-head {
+    padding: 13px 18px; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 600; color: var(--text); background: var(--surface);
+    transition: var(--transition);
+  }
+  .accordion-head:hover { background: var(--bg); }
+  .accordion-body { padding: 0; max-height: 0; overflow: hidden; transition: max-height .3s ease; background: var(--bg); }
+  .accordion-body.open { max-height: 400px; padding: 14px 18px; }
+  .formula-card {
+    background: var(--surface); border-radius: var(--radius-sm); padding: 14px 18px;
+    border: 1px solid var(--border); margin-bottom: 10px;
+    font-family: var(--font-mono); font-size: 13px; color: var(--text);
+  }
+  .formula-card .f-title { font-family: var(--font-body); font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .formula-card .f-eq { font-size: 14px; color: var(--blue-d); }
+
+  /* ── HEATMAP ── */
+  .heatmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .heatmap-cell {
+    border-radius: var(--radius-sm); padding: 12px 14px; text-align: center;
+    transition: var(--transition); cursor: default;
+  }
+  .heatmap-cell:hover { transform: scale(1.03); box-shadow: var(--shadow-md); }
+  .heatmap-cell .h-name { font-size: 11px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .heatmap-cell .h-val  { font-family: var(--font-mono); font-size: 12px; }
+
+  /* ── RANKING ── */
+  .rank-list { list-style: none; }
+  .rank-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .rank-item:last-child { border-bottom: none; }
+  .rank-num { font-size: 11px; font-weight: 700; color: var(--text-3); width: 20px; text-align: right; }
+  .rank-bar-wrap { flex: 1; }
+  .rank-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .rank-bar { height: 6px; border-radius: 3px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+  .rank-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); white-space: nowrap; }
+
+  /* ── WATERFALL ── */
+  .waterfall-note { font-size: 11px; color: var(--text-3); margin-top: 8px; text-align: center; }
+
+  /* ── TOOLTIP ── */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    background: var(--text); color: #fff; font-size: 11px; padding: 5px 10px; border-radius: 6px;
+    white-space: nowrap; z-index: 999; pointer-events: none; box-shadow: var(--shadow-md);
+  }
+
+  /* ── FULLSCREEN ── */
+  .chart-container-fs { width: 100%; }
+  .fs-btn {
+    background: none; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 5px 8px; font-size: 12px; cursor: pointer; color: var(--text-3); transition: var(--transition);
+  }
+  .fs-btn:hover { background: var(--bg); color: var(--text); }
+  dialog.chart-dialog {
+    width: 90vw; max-width: 1100px; border-radius: var(--radius); border: none;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3); padding: 24px; background: var(--surface);
+  }
+  dialog.chart-dialog::backdrop { background: rgba(0,0,0,.5); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+  /* ── RESPONSIVE HELPERS ── */
+  @media(max-width:700px) {
+    .header { padding: 0 16px; min-height: 60px; }
+    .header-meta { display: none; }
+    .main { padding: 16px; }
+    .nav-bar { padding: 0 12px; overflow-x: auto; }
+    .data-mgmt { padding: 16px; }
+  }
+
+  /* ── PRINT ── */
+  @media print {
+    .header, .nav-bar, .data-mgmt, .btn, .table-controls { display: none !important; }
+    .tab-panel { display: block !important; }
+  }
+
+  .no-data { text-align: center; padding: 40px; color: var(--text-3); font-size: 13px; }
+  .chevron { transition: transform .3s; }
+  .chevron.open { transform: rotate(180deg); }
+  
+  .highlight-row td { background: rgba(136,206,163,.08) !important; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-logo">YP</div>
+    <div class="header-title">
+      <h1>YPFB — Dashboard Financiero</h1>
+      <p>Análisis Horizontal · Balance General &amp; Estado de Resultados</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span class="header-period">
+      Gestiones <span class="period-pill">2023 — 2024</span>
+    </span>
+    <span class="header-badge">Análisis Horizontal</span>
+    <div class="data-source-indicator">
+      <span class="dot" id="sourceIndicatorDot"></span>
+      <span id="sourceIndicatorText">Datos Iniciales</span>
+    </div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav-bar">
+  <div class="nav-tab active" onclick="switchTab('resumen')" id="tab-resumen">
+    <span class="tab-icon">📊</span> Resumen Ejecutivo
+  </div>
+  <div class="nav-tab" onclick="switchTab('balance')" id="tab-balance">
+    <span class="tab-icon">🏛️</span> Balance General
+  </div>
+  <div class="nav-tab" onclick="switchTab('resultados')" id="tab-resultados">
+    <span class="tab-icon">📈</span> Estado de Resultados
+  </div>
+  <div class="nav-tab" onclick="switchTab('comparativo')" id="tab-comparativo">
+    <span class="tab-icon">🔍</span> Análisis Comparativo
+  </div>
+  <div class="nav-tab" onclick="switchTab('informe')" id="tab-informe">
+    <span class="tab-icon">📄</span> Informe Automatizado
+  </div>
+  <div class="nav-tab" onclick="switchTab('metodologia')" id="tab-metodologia">
+    <span class="tab-icon">🧮</span> Metodología
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+  <!-- CENTRO DE GESTIÓN DE DATOS -->
+  <div class="data-mgmt">
+    <div class="data-mgmt-title">Centro de Gestión de Datos</div>
+    <div class="data-mgmt-head">Importación y Control de Información</div>
+    <div class="data-mgmt-grid">
+      <div class="data-action-card" onclick="downloadTemplate()">
+        <div class="icon">📥</div>
+        <div class="label">Descargar Plantilla Excel</div>
+        <div class="desc">Genera plantilla con fórmulas automáticas</div>
+      </div>
+      <div class="data-action-card" onclick="document.getElementById('fileInput').click()">
+        <div class="icon">📤</div>
+        <div class="label">Subir Archivo Excel</div>
+        <div class="desc">Carga datos desde archivo .xlsx</div>
+      </div>
+      <div class="data-action-card" onclick="resetData()">
+        <div class="icon">🔄</div>
+        <div class="label">Restablecer Datos</div>
+        <div class="desc">Volver a datos originales de YPFB</div>
+      </div>
+      <div class="data-action-card" onclick="switchTab('informe')">
+        <div class="icon">📑</div>
+        <div class="label">Ver Informe</div>
+        <div class="desc">Informe descriptivo automatizado</div>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx" onchange="loadExcel(event)">
+    <div class="status-bar" id="statusBar">
+      <div class="spinner" id="statusSpinner" style="display:none"></div>
+      <span id="statusText"></span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- TAB: RESUMEN EJECUTIVO                  -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="tab-panel active" id="panel-resumen">
+    <div class="section-title">Resumen Ejecutivo</div>
+    <div class="section-subtitle">Yacimientos Petrolíferos Fiscales Bolivianos · Gestiones 2023 – 2024</div>
+
+    <div class="kpi-grid" id="kpiGrid">
+      <!-- populated by JS -->
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>📊</span> Distribución de Movimientos</div>
+          <div class="chart-actions">
+            <button class="chart-toggle-btn" onclick="toggleChart('chartDistrib')">Mostrar/Ocultar</button>
+            <button class="fs-btn" onclick="openFullscreen('chartDistrib')">⛶</button>
+            <button class="chart-toggle-btn" onclick="exportChart('chartDistrib')">💾 PNG</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap chart-container-fs" id="chartDistribWrap" style="height:240px">
+            <canvas id="chartDistrib"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>🎯</span> Cuenta con Mayor Variación</div>
+        </div>
+        <div class="panel-body" id="topVariationPanel">
+          <!-- JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- TAB: BALANCE GENERAL                    -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="tab-panel" id="panel-balance">
+    <div class="section-title">Balance General</div>
+    <div class="section-subtitle">Análisis Horizontal · Movimiento de Cuentas</div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span>📋</span> Tabla de Movimiento de Cuentas</div>
+        <div class="chart-actions">
+          <button class="btn btn-outline" onclick="exportTableCSV('balanceTableBody','balance_general')">⬇ CSV</button>
+          <button class="btn btn-outline" onclick="exportTableXLSX('balanceTableBody','Balance General','balance_general')">⬇ Excel</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="table-controls">
+          <input class="search-input" placeholder="🔍 Buscar cuenta..." oninput="filterTable(this,'balanceTableBody')" id="searchBalance">
+          <select class="filter-select" onchange="filterByMovement(this,'balanceTableBody')">
+            <option value="">Todos los movimientos</option>
+            <option value="Aumentó">Aumentó</option>
+            <option value="Disminuyó">Disminuyó</option>
+            <option value="Sin cambio">Sin cambio</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortTable(this,'balanceTableBody',0,'str')">Cuenta ↕</th>
+                <th onclick="sortTable(this,'balanceTableBody',1,'num')" class="num">Valor 2023 ↕</th>
+                <th onclick="sortTable(this,'balanceTableBody',2,'num')" class="num">Valor 2024 ↕</th>
+                <th onclick="sortTable(this,'balanceTableBody',3,'num')" class="num">Variación ↕</th>
+                <th onclick="sortTable(this,'balanceTableBody',4,'str')">Movimiento ↕</th>
+              </tr>
+            </thead>
+            <tbody id="balanceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>📊</span> Barras Comparativas 2023 vs 2024</div>
+          <div class="chart-actions">
+            <button class="chart-toggle-btn" onclick="toggleChart('chartBalanceBars')">Mostrar/Ocultar</button>
+            <button class="fs-btn" onclick="openFullscreen('chartBalanceBars')">⛶</button>
+            <button class="chart-toggle-btn" onclick="exportChart('chartBalanceBars')">💾 PNG</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap" id="chartBalanceBarsWrap" style="height:320px">
+            <canvas id="chartBalanceBars"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>🏆</span> Ranking de Variaciones</div>
+          <div class="chart-actions">
+            <button class="chart-toggle-btn" onclick="toggleChart('chartBalanceWaterfall')">Mostrar/Ocultar</button>
+            <button class="fs-btn" onclick="openFullscreen('chartBalanceWaterfall')">⛶</button>
+            <button class="chart-toggle-btn" onclick="exportChart('chartBalanceWaterfall')">💾 PNG</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap" id="chartBalanceWaterfallWrap" style="height:320px">
+            <canvas id="chartBalanceWaterfall"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span>🏅</span> Ranking de Movimientos — Balance</div>
+      </div>
+      <div class="panel-body">
+        <div class="grid-2">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--green-d);margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;">▲ Mayores Incrementos</div>
+            <ul class="rank-list" id="rankUpBalance"></ul>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--purple-d);margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;">▼ Mayores Disminuciones</div>
+            <ul class="rank-list" id="rankDownBalance"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- TAB: ESTADO DE RESULTADOS               -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="tab-panel" id="panel-resultados">
+    <div class="section-title">Estado de Resultados</div>
+    <div class="section-subtitle">Análisis Horizontal · Movimiento de Cuentas</div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span>📋</span> Tabla de Movimiento de Cuentas</div>
+        <div class="chart-actions">
+          <button class="btn btn-outline" onclick="exportTableCSV('resultadosTableBody','estado_resultados')">⬇ CSV</button>
+          <button class="btn btn-outline" onclick="exportTableXLSX('resultadosTableBody','Estado Resultados','estado_resultados')">⬇ Excel</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="table-controls">
+          <input class="search-input" placeholder="🔍 Buscar cuenta..." oninput="filterTable(this,'resultadosTableBody')">
+          <select class="filter-select" onchange="filterByMovement(this,'resultadosTableBody')">
+            <option value="">Todos los movimientos</option>
+            <option value="Aumentó">Aumentó</option>
+            <option value="Disminuyó">Disminuyó</option>
+            <option value="Sin cambio">Sin cambio</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortTable(this,'resultadosTableBody',0,'str')">Cuenta ↕</th>
+                <th onclick="sortTable(this,'resultadosTableBody',1,'num')" class="num">Valor 2023 ↕</th>
+                <th onclick="sortTable(this,'resultadosTableBody',2,'num')" class="num">Valor 2024 ↕</th>
+                <th onclick="sortTable(this,'resultadosTableBody',3,'num')" class="num">Variación ↕</th>
+                <th onclick="sortTable(this,'resultadosTableBody',4,'str')">Movimiento ↕</th>
+              </tr>
+            </thead>
+            <tbody id="resultadosTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>📊</span> Comparación 2023 vs 2024</div>
+          <div class="chart-actions">
+            <button class="chart-toggle-btn" onclick="toggleChart('chartResultados')">Mostrar/Ocultar</button>
+            <button class="fs-btn" onclick="openFullscreen('chartResultados')">⛶</button>
+            <button class="chart-toggle-btn" onclick="exportChart('chartResultados')">💾 PNG</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap" id="chartResultadosWrap" style="height:300px">
+            <canvas id="chartResultados"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>📉</span> Variaciones Absolutas</div>
+          <div class="chart-actions">
+            <button class="chart-toggle-btn" onclick="toggleChart('chartResultadosVar')">Mostrar/Ocultar</button>
+            <button class="fs-btn" onclick="openFullscreen('chartResultadosVar')">⛶</button>
+            <button class="chart-toggle-btn" onclick="exportChart('chartResultadosVar')">💾 PNG</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap" id="chartResultadosVarWrap" style="height:300px">
+            <canvas id="chartResultadosVar"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- TAB: ANÁLISIS COMPARATIVO               -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="tab-panel" id="panel-comparativo">
+    <div class="section-title">Análisis Comparativo</div>
+    <div class="section-subtitle">Cuentas con mayor impacto — Balance General + Estado de Resultados</div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>🔝</span> TOP 10 — Mayores Incrementos</div>
+          <div class="chart-actions">
+            <button class="chart-toggle-btn" onclick="toggleChart('chartTop10Up')">Mostrar/Ocultar</button>
+            <button class="fs-btn" onclick="openFullscreen('chartTop10Up')">⛶</button>
+            <button class="chart-toggle-btn" onclick="exportChart('chartTop10Up')">💾 PNG</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap" id="chartTop10UpWrap" style="height:320px">
+            <canvas id="chartTop10Up"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>🔻</span> TOP 10 — Mayores Disminuciones</div>
+          <div class="chart-actions">
+            <button class="chart-toggle-btn" onclick="toggleChart('chartTop10Down')">Mostrar/Ocultar</button>
+            <button class="fs-btn" onclick="openFullscreen('chartTop10Down')">⛶</button>
+            <button class="chart-toggle-btn" onclick="exportChart('chartTop10Down')">💾 PNG</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap" id="chartTop10DownWrap" style="height:320px">
+            <canvas id="chartTop10Down"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span>🌡️</span> Heatmap Financiero — Variaciones</div>
+      </div>
+      <div class="panel-body">
+        <div class="heatmap-grid" id="heatmapGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- TAB: INFORME AUTOMATIZADO               -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="tab-panel" id="panel-informe">
+    <div class="section-title">Informe Automatizado</div>
+    <div class="section-subtitle">Descripción objetiva de datos observables — generado automáticamente</div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span>🏛️</span> Balance General — Movimiento de Cuentas</div>
+      </div>
+      <div class="panel-body">
+        <div id="informeBalance"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <div class="panel-header">
+        <div class="panel-title"><span>📈</span> Estado de Resultados — Movimiento de Cuentas</div>
+      </div>
+      <div class="panel-body">
+        <div id="informeResultados"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- TAB: METODOLOGÍA                        -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="tab-panel" id="panel-metodologia">
+    <div class="section-title">Metodología y Fórmulas</div>
+    <div class="section-subtitle">Análisis Horizontal — Bases técnicas del cálculo</div>
+
+    <div class="grid-2">
+      <div>
+        <div class="accordion-item">
+          <div class="accordion-head" onclick="toggleAccordion(this)">
+            <span>📐 Variación Absoluta</span>
+            <span class="chevron">▾</span>
+          </div>
+          <div class="accordion-body">
+            <div class="formula-card">
+              <div class="f-title">Fórmula</div>
+              <div class="f-eq">Variación = Valor₂₀₂₄ − Valor₂₀₂₃</div>
+            </div>
+            <p style="font-size:13px;color:var(--text-2);line-height:1.6">La variación absoluta mide la diferencia aritmética entre el valor del período 2024 y el valor del período 2023 para cada cuenta. Refleja el cambio nominal en unidades monetarias (Bs).</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <div class="accordion-head" onclick="toggleAccordion(this)">
+            <span>🔀 Movimiento</span>
+            <span class="chevron">▾</span>
+          </div>
+          <div class="accordion-body">
+            <div class="formula-card">
+              <div class="f-title">Fórmula condicional</div>
+              <div class="f-eq">
+                SI Variación &gt; 0 → "Aumentó"<br>
+                SI Variación &lt; 0 → "Disminuyó"<br>
+                SI Variación = 0 → "Sin cambio"
+              </div>
+            </div>
+            <p style="font-size:13px;color:var(--text-2);line-height:1.6">La clasificación del movimiento es cualitativa y deriva directamente del signo de la variación absoluta. No implica valoración positiva ni negativa.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <div class="accordion-head" onclick="toggleAccordion(this)">
+            <span>📊 Análisis Horizontal</span>
+            <span class="chevron">▾</span>
+          </div>
+          <div class="accordion-body">
+            <p style="font-size:13px;color:var(--text-2);line-height:1.6">El análisis horizontal compara los valores de cada cuenta entre dos períodos consecutivos (2023–2024), identificando el movimiento de cada rubro en términos absolutos. Este dashboard no calcula variación porcentual; únicamente variación absoluta y clasificación de movimiento.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="accordion-item">
+          <div class="accordion-head" onclick="toggleAccordion(this)">
+            <span>📥 Importación de Datos</span>
+            <span class="chevron">▾</span>
+          </div>
+          <div class="accordion-body">
+            <p style="font-size:13px;color:var(--text-2);line-height:1.6">El sistema acepta archivos Excel (.xlsx) con la estructura de la plantilla descargable. Las columnas <strong>Variación</strong> y <strong>Movimiento</strong> se recalculan automáticamente al importar; solo se leen los valores de las columnas <strong>Cuenta</strong>, <strong>Valor 2023</strong> y <strong>Valor 2024</strong>.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <div class="accordion-head" onclick="toggleAccordion(this)">
+            <span>✅ Validación de Datos</span>
+            <span class="chevron">▾</span>
+          </div>
+          <div class="accordion-body">
+            <p style="font-size:13px;color:var(--text-2);line-height:1.6">El sistema verifica: existencia de hojas obligatorias (<em>Movimiento_Balance</em>, <em>Movimiento_Resultados</em>), presencia de columnas requeridas, integridad numérica de los valores y ausencia de celdas vacías en filas de datos.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <div class="accordion-head" onclick="toggleAccordion(this)">
+            <span>🔒 Integridad de Datos</span>
+            <span class="chevron">▾</span>
+          </div>
+          <div class="accordion-body">
+            <p style="font-size:13px;color:var(--text-2);line-height:1.6">Los datos iniciales cargados corresponden exactamente a los valores suministrados para YPFB (gestiones 2023–2024). No se realizan recálculos ni modificaciones sobre los valores históricos cargados.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:24px">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>📋</span> Instrucciones para la Plantilla Excel</div>
+        </div>
+        <div class="panel-body">
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+            <li style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--text-2)"><span style="color:var(--green-d);font-weight:700">✓</span> Editar únicamente valores numéricos en las columnas Valor 2023 y Valor 2024.</li>
+            <li style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--text-2)"><span style="color:var(--purple-d);font-weight:700">✗</span> No modificar encabezados de columnas.</li>
+            <li style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--text-2)"><span style="color:var(--purple-d);font-weight:700">✗</span> No modificar nombres de hojas.</li>
+            <li style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--text-2)"><span style="color:var(--purple-d);font-weight:700">✗</span> No eliminar filas ni columnas.</li>
+            <li style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--text-2)"><span style="color:var(--purple-d);font-weight:700">✗</span> No modificar fórmulas de las columnas Variación y Movimiento.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end .main -->
+
+<!-- DIALOG for fullscreen -->
+<dialog id="fsDialog" class="chart-dialog">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <span style="font-weight:700;font-size:15px" id="fsDialogTitle">Gráfico</span>
+    <button class="btn btn-outline" onclick="document.getElementById('fsDialog').close()">✕ Cerrar</button>
+  </div>
+  <div style="height:500px"><canvas id="fsCanvas"></canvas></div>
+</dialog>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+const INITIAL_BALANCE = [
+  { cuenta: 'Disponible',                v2023: 4184786941.57,  v2024: 5816748735.69  },
+  { cuenta: 'Cuentas por Cobrar CP',     v2023: 27301167182.10, v2024: 30872676355.52 },
+  { cuenta: 'Inventarios',               v2023: 2210684465.09,  v2024: 2150749680.98  },
+  { cuenta: 'Otros Activos Corrientes',  v2023: 82517104.26,    v2024: 81525647.91    },
+  { cuenta: 'Cuentas por Cobrar LP',     v2023: 9792807948.04,  v2024: 13865114962.17 },
+  { cuenta: 'Inversiones Financieras LP',v2023: 30751367622.50, v2024: 25868698829.45 },
+  { cuenta: 'Activo Fijo',               v2023: 29093829213.05, v2024: 29944820773.37 },
+  { cuenta: 'Depreciación Acumulada',    v2023: -9115274567.56, v2024: -10229195266.45},
+  { cuenta: 'Activos Diferidos LP',      v2023: 2152681231.34,  v2024: 2860887437.62  },
+  { cuenta: 'Obligaciones CP',           v2023: 18613481449.31, v2024: 20947753983.34 },
+  { cuenta: 'Deuda Documentada CP',      v2023: 3736388493.86,  v2024: 3588815796.89  },
+  { cuenta: 'Pasivos Diferidos CP',      v2023: 118309555.95,   v2024: 6529178727.48  },
+  { cuenta: 'Otros Pasivos CP',          v2023: 5674094492.85,  v2024: 5474868723.37  },
+  { cuenta: 'Obligaciones LP',           v2023: 290041721.11,   v2024: 491572412.63   },
+  { cuenta: 'Deuda Pública LP',          v2023: 9889810814.20,  v2024: 9664886428.92  },
+  { cuenta: 'Patrimonio',                v2023: 57955978394.75, v2024: 54390292052.72 },
+];
+
+const INITIAL_RESULTADOS = [
+  { cuenta: 'Ventas',                       v2023: 34623233973.87, v2024: 31583385653.69 },
+  { cuenta: 'Costo de Ventas',              v2023: 47487079304.24, v2024: 43012966979.34 },
+  { cuenta: 'Resultado del Ejercicio',      v2023: 41608680870.67, v2024: 38042994528.64 },
+  { cuenta: 'Utilidad Neta',                v2023: 0,              v2024: 1093685069.31  },
+  { cuenta: 'Depreciación y Amortización',  v2023: 0,              v2024: 1113920698.89  },
+];
+
+let balanceData     = deepClone(INITIAL_BALANCE);
+let resultadosData  = deepClone(INITIAL_RESULTADOS);
+const charts = {};
+
+function deepClone(arr) { return JSON.parse(JSON.stringify(arr)); }
+function calcVariacion(d) { return d.v2024 - d.v2023; }
+function calcMovimiento(v) { return v > 0 ? 'Aumentó' : v < 0 ? 'Disminuyó' : 'Sin cambio'; }
+function addCalc(arr) {
+  return arr.map(d => ({ ...d, variacion: calcVariacion(d), movimiento: calcMovimiento(calcVariacion(d)) }));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FORMAT
+// ═══════════════════════════════════════════════════════════════
+function fmtNum(n) {
+  if (n === null || n === undefined) return '—';
+  return n.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtShort(n) {
+  const a = Math.abs(n);
+  const s = n < 0 ? '-' : '';
+  if (a >= 1e9) return s + (a / 1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return s + (a / 1e6).toFixed(2) + 'M';
+  if (a >= 1e3) return s + (a / 1e3).toFixed(1) + 'K';
+  return s + a.toFixed(0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════════
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════════
+function renderAll() {
+  const bal = addCalc(balanceData);
+  const res = addCalc(resultadosData);
+  renderKPIs(bal, res);
+  renderTable('balanceTableBody', bal);
+  renderTable('resultadosTableBody', res);
+  renderCharts(bal, res);
+  renderRankings(bal, res);
+  renderHeatmap(bal, res);
+  renderInforme(bal, res);
+  renderTopVariation(bal, res);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// KPIs
+// ═══════════════════════════════════════════════════════════════
+function renderKPIs(bal, res) {
+  const all = [...bal, ...res];
+  const total = all.length;
+  const ups   = all.filter(d => d.movimiento === 'Aumentó').length;
+  const downs = all.filter(d => d.movimiento === 'Disminuyó').length;
+  const maxUp   = all.filter(d => d.variacion > 0).sort((a,b) => b.variacion - a.variacion)[0];
+  const maxDown = all.filter(d => d.variacion < 0).sort((a,b) => a.variacion - b.variacion)[0];
+
+  const grid = document.getElementById('kpiGrid');
+  grid.innerHTML = `
+    <div class="kpi-card green">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-label">Total Cuentas Analizadas</div>
+      <div class="kpi-value" data-target="${total}">${total}</div>
+      <div class="kpi-sub">Balance + Estado de Resultados</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-label">Total Aumentos</div>
+      <div class="kpi-value" data-target="${ups}">${ups}</div>
+      <div class="kpi-sub">Cuentas con variación positiva</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-icon">📉</div>
+      <div class="kpi-label">Total Disminuciones</div>
+      <div class="kpi-value" data-target="${downs}">${downs}</div>
+      <div class="kpi-sub">Cuentas con variación negativa</div>
+    </div>
+    <div class="kpi-card sand">
+      <div class="kpi-icon">🔝</div>
+      <div class="kpi-label">Mayor Incremento</div>
+      <div class="kpi-value" style="font-size:14px">${maxUp ? maxUp.cuenta : '—'}</div>
+      <div class="kpi-sub">${maxUp ? 'Bs ' + fmtNum(maxUp.variacion) : ''}</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-icon">🔻</div>
+      <div class="kpi-label">Mayor Disminución</div>
+      <div class="kpi-value" style="font-size:14px">${maxDown ? maxDown.cuenta : '—'}</div>
+      <div class="kpi-sub">${maxDown ? 'Bs ' + fmtNum(maxDown.variacion) : ''}</div>
+    </div>
+  `;
+  animateKPIs();
+}
+
+function animateKPIs() {
+  document.querySelectorAll('.kpi-value[data-target]').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    if (isNaN(target)) return;
+    let start = 0; const dur = 800; const step = target / (dur / 16);
+    const int = setInterval(() => {
+      start = Math.min(start + step, target);
+      el.textContent = Math.round(start);
+      if (start >= target) clearInterval(int);
+    }, 16);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOP VARIATION PANEL
+// ═══════════════════════════════════════════════════════════════
+function renderTopVariation(bal, res) {
+  const all = [...bal, ...res];
+  const maxUp   = all.filter(d => d.variacion > 0).sort((a,b) => b.variacion - a.variacion)[0];
+  const maxDown = all.filter(d => d.variacion < 0).sort((a,b) => a.variacion - b.variacion)[0];
+  const panel = document.getElementById('topVariationPanel');
+  panel.innerHTML = `
+    <div style="margin-bottom:18px">
+      <div style="font-size:11px;font-weight:700;color:var(--green-d);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">▲ Mayor Incremento</div>
+      ${maxUp ? `
+        <div style="font-size:16px;font-weight:700;margin-bottom:4px">${maxUp.cuenta}</div>
+        <div style="font-size:13px;color:var(--text-2)">Bs ${fmtNum(maxUp.v2023)} → Bs ${fmtNum(maxUp.v2024)}</div>
+        <div style="font-size:13px;color:var(--green-d);font-weight:600;margin-top:4px">+ Bs ${fmtNum(maxUp.variacion)}</div>
+      ` : '<div class="no-data">Sin datos</div>'}
+    </div>
+    <div class="section-divider" style="margin:14px 0"></div>
+    <div>
+      <div style="font-size:11px;font-weight:700;color:var(--purple-d);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">▼ Mayor Disminución</div>
+      ${maxDown ? `
+        <div style="font-size:16px;font-weight:700;margin-bottom:4px">${maxDown.cuenta}</div>
+        <div style="font-size:13px;color:var(--text-2)">Bs ${fmtNum(maxDown.v2023)} → Bs ${fmtNum(maxDown.v2024)}</div>
+        <div style="font-size:13px;color:var(--purple-d);font-weight:600;margin-top:4px">Bs ${fmtNum(maxDown.variacion)}</div>
+      ` : '<div class="no-data">Sin datos</div>'}
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TABLES
+// ═══════════════════════════════════════════════════════════════
+function renderTable(tbodyId, data) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = data.map(d => {
+    const cls = d.variacion > 0 ? 'num-positive' : d.variacion < 0 ? 'num-negative' : '';
+    const badge = d.movimiento === 'Aumentó'
+      ? `<span class="badge badge-up">▲ Aumentó</span>`
+      : d.movimiento === 'Disminuyó'
+      ? `<span class="badge badge-down">▼ Disminuyó</span>`
+      : `<span class="badge badge-neutral">— Sin cambio</span>`;
+    return `<tr>
+      <td><strong>${d.cuenta}</strong></td>
+      <td class="num">Bs ${fmtNum(d.v2023)}</td>
+      <td class="num">Bs ${fmtNum(d.v2024)}</td>
+      <td class="num ${cls}">Bs ${fmtNum(d.variacion)}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TABLE INTERACTIVITY
+// ═══════════════════════════════════════════════════════════════
+function filterTable(input, tbodyId) {
+  const q = input.value.toLowerCase();
+  const rows = document.querySelectorAll('#' + tbodyId + ' tr');
+  rows.forEach(r => {
+    r.style.display = r.querySelector('td')?.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+function filterByMovement(select, tbodyId) {
+  const val = select.value;
+  const rows = document.querySelectorAll('#' + tbodyId + ' tr');
+  rows.forEach(r => {
+    const cells = r.querySelectorAll('td');
+    if (!cells.length) return;
+    const mov = cells[4]?.textContent?.trim() || '';
+    r.style.display = !val || mov.includes(val) ? '' : 'none';
+  });
+}
+
+let sortDir = {};
+function sortTable(th, tbodyId, colIdx, type) {
+  const key = tbodyId + colIdx;
+  sortDir[key] = !sortDir[key];
+  const asc = sortDir[key];
+  const tbody = document.getElementById(tbodyId);
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  rows.sort((a, b) => {
+    let av = a.querySelectorAll('td')[colIdx]?.textContent || '';
+    let bv = b.querySelectorAll('td')[colIdx]?.textContent || '';
+    if (type === 'num') {
+      av = parseFloat(av.replace(/[^\d.-]/g, '')) || 0;
+      bv = parseFloat(bv.replace(/[^\d.-]/g, '')) || 0;
+      return asc ? av - bv : bv - av;
+    }
+    return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════════════════════
+const COLORS = ['#88CEA3','#88B3CE','#CE88B3','#CEA388'];
+const C_GREEN  = '#88CEA3';
+const C_BLUE   = '#88B3CE';
+const C_PURPLE = '#CE88B3';
+const C_SAND   = '#CEA388';
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function renderCharts(bal, res) {
+  renderChartDistrib(bal, res);
+  renderChartBalanceBars(bal);
+  renderChartWaterfall(bal);
+  renderChartResultados(res);
+  renderChartResultadosVar(res);
+  renderChartTop10Up(bal, res);
+  renderChartTop10Down(bal, res);
+}
+
+function renderChartDistrib(bal, res) {
+  destroyChart('chartDistrib');
+  const all = [...bal, ...res];
+  const ups    = all.filter(d => d.movimiento === 'Aumentó').length;
+  const downs  = all.filter(d => d.movimiento === 'Disminuyó').length;
+  const equals = all.filter(d => d.movimiento === 'Sin cambio').length;
+  const ctx = document.getElementById('chartDistrib').getContext('2d');
+  charts['chartDistrib'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Aumentó', 'Disminuyó', 'Sin cambio'],
+      datasets: [{ data: [ups, downs, equals], backgroundColor: [C_GREEN, C_PURPLE, C_SAND], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 16 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} cuenta(s)` } }
+      }
+    }
+  });
+}
+
+function renderChartBalanceBars(bal) {
+  destroyChart('chartBalanceBars');
+  const labels = bal.map(d => d.cuenta.length > 18 ? d.cuenta.substring(0,18)+'…' : d.cuenta);
+  const ctx = document.getElementById('chartBalanceBars').getContext('2d');
+  charts['chartBalanceBars'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: '2023', data: bal.map(d => d.v2023), backgroundColor: C_BLUE + 'cc', borderRadius: 4 },
+        { label: '2024', data: bal.map(d => d.v2024), backgroundColor: C_GREEN + 'cc', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: Bs ${fmtNum(ctx.raw)}` } } },
+      scales: { x: { ticks: { callback: v => fmtShort(v) } } }
+    }
+  });
+}
+
+function renderChartWaterfall(bal) {
+  destroyChart('chartBalanceWaterfall');
+  const sorted = [...bal].sort((a,b) => b.variacion - a.variacion);
+  const labels = sorted.map(d => d.cuenta.length > 14 ? d.cuenta.substring(0,14)+'…' : d.cuenta);
+  const bgColors = sorted.map(d => d.variacion >= 0 ? C_GREEN + 'cc' : C_PURPLE + 'cc');
+  const ctx = document.getElementById('chartBalanceWaterfall').getContext('2d');
+  charts['chartBalanceWaterfall'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Variación Absoluta', data: sorted.map(d => d.variacion), backgroundColor: bgColors, borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` Bs ${fmtNum(ctx.raw)}` } } },
+      scales: { x: { ticks: { callback: v => fmtShort(v) } } }
+    }
+  });
+}
+
+function renderChartResultados(res) {
+  destroyChart('chartResultados');
+  const labels = res.map(d => d.cuenta.length > 22 ? d.cuenta.substring(0,22)+'…' : d.cuenta);
+  const ctx = document.getElementById('chartResultados').getContext('2d');
+  charts['chartResultados'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: '2023', data: res.map(d => d.v2023), backgroundColor: C_BLUE + 'cc', borderRadius: 4 },
+        { label: '2024', data: res.map(d => d.v2024), backgroundColor: C_GREEN + 'cc', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: Bs ${fmtNum(ctx.raw)}` } } },
+      scales: { y: { ticks: { callback: v => fmtShort(v) } } }
+    }
+  });
+}
+
+function renderChartResultadosVar(res) {
+  destroyChart('chartResultadosVar');
+  const labels = res.map(d => d.cuenta.length > 22 ? d.cuenta.substring(0,22)+'…' : d.cuenta);
+  const bgColors = res.map(d => d.variacion >= 0 ? C_GREEN + 'cc' : C_PURPLE + 'cc');
+  const ctx = document.getElementById('chartResultadosVar').getContext('2d');
+  charts['chartResultadosVar'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Variación Absoluta', data: res.map(d => d.variacion), backgroundColor: bgColors, borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` Bs ${fmtNum(ctx.raw)}` } } },
+      scales: { y: { ticks: { callback: v => fmtShort(v) } } }
+    }
+  });
+}
+
+function renderChartTop10Up(bal, res) {
+  destroyChart('chartTop10Up');
+  const all = [...bal, ...res].filter(d => d.variacion > 0).sort((a,b) => b.variacion - a.variacion).slice(0,10);
+  const labels = all.map(d => d.cuenta.length > 18 ? d.cuenta.substring(0,18)+'…' : d.cuenta);
+  const ctx = document.getElementById('chartTop10Up').getContext('2d');
+  charts['chartTop10Up'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Incremento', data: all.map(d => d.variacion), backgroundColor: C_GREEN + 'cc', borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` +Bs ${fmtNum(ctx.raw)}` } } },
+      scales: { x: { ticks: { callback: v => fmtShort(v) } } }
+    }
+  });
+}
+
+function renderChartTop10Down(bal, res) {
+  destroyChart('chartTop10Down');
+  const all = [...bal, ...res].filter(d => d.variacion < 0).sort((a,b) => a.variacion - b.variacion).slice(0,10);
+  const labels = all.map(d => d.cuenta.length > 18 ? d.cuenta.substring(0,18)+'…' : d.cuenta);
+  const ctx = document.getElementById('chartTop10Down').getContext('2d');
+  charts['chartTop10Down'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Disminución', data: all.map(d => d.variacion), backgroundColor: C_PURPLE + 'cc', borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` Bs ${fmtNum(ctx.raw)}` } } },
+      scales: { x: { ticks: { callback: v => fmtShort(v) } } }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RANKINGS
+// ═══════════════════════════════════════════════════════════════
+function renderRankings(bal, res) {
+  const upsBal   = [...bal].filter(d => d.variacion > 0).sort((a,b) => b.variacion - a.variacion);
+  const downsBal = [...bal].filter(d => d.variacion < 0).sort((a,b) => a.variacion - b.variacion);
+  const maxUp   = upsBal[0]?.variacion   || 1;
+  const maxDown = Math.abs(downsBal[0]?.variacion || 1);
+
+  const rankUp   = document.getElementById('rankUpBalance');
+  const rankDown = document.getElementById('rankDownBalance');
+
+  rankUp.innerHTML = upsBal.slice(0,5).map((d,i) => `
+    <li class="rank-item">
+      <span class="rank-num">${i+1}</span>
+      <div class="rank-bar-wrap">
+        <div class="rank-name">${d.cuenta}</div>
+        <div class="rank-bar" style="background:var(--green);width:${(d.variacion/maxUp*100).toFixed(1)}%"></div>
+      </div>
+      <span class="rank-val">+${fmtShort(d.variacion)}</span>
+    </li>`).join('') || '<li class="rank-item"><span style="color:var(--text-3);font-size:12px">Sin datos</span></li>';
+
+  rankDown.innerHTML = downsBal.slice(0,5).map((d,i) => `
+    <li class="rank-item">
+      <span class="rank-num">${i+1}</span>
+      <div class="rank-bar-wrap">
+        <div class="rank-name">${d.cuenta}</div>
+        <div class="rank-bar" style="background:var(--purple);width:${(Math.abs(d.variacion)/maxDown*100).toFixed(1)}%"></div>
+      </div>
+      <span class="rank-val">${fmtShort(d.variacion)}</span>
+    </li>`).join('') || '<li class="rank-item"><span style="color:var(--text-3);font-size:12px">Sin datos</span></li>';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HEATMAP
+// ═══════════════════════════════════════════════════════════════
+function renderHeatmap(bal, res) {
+  const all = [...bal, ...res];
+  const vals = all.map(d => d.variacion);
+  const maxAbs = Math.max(...vals.map(Math.abs)) || 1;
+
+  const grid = document.getElementById('heatmapGrid');
+  grid.innerHTML = all.map(d => {
+    const intensity = Math.abs(d.variacion) / maxAbs;
+    let bg, textC;
+    if (d.variacion > 0) {
+      const r = Math.round(136 + (206-136)*(1-intensity));
+      const g = Math.round(206 - (206-163)*(1-intensity));
+      const b = Math.round(163 - intensity*80);
+      bg = `rgb(${r},${g},${b})`;
+      textC = intensity > 0.5 ? '#1a4d30' : '#2e7d56';
+    } else if (d.variacion < 0) {
+      bg = `rgba(206,136,179,${0.15 + intensity * 0.75})`;
+      textC = intensity > 0.5 ? '#5e1a40' : '#8e3a6a';
+    } else {
+      bg = '#f4f6f9'; textC = '#7a8599';
+    }
+    return `<div class="heatmap-cell" style="background:${bg};color:${textC}" title="${d.cuenta}: Bs ${fmtNum(d.variacion)}">
+      <div class="h-name">${d.cuenta}</div>
+      <div class="h-val">${fmtShort(d.variacion)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INFORME AUTOMATIZADO
+// ═══════════════════════════════════════════════════════════════
+function renderInforme(bal, res) {
+  const render = (data, containerId) => {
+    const el = document.getElementById(containerId);
+    el.innerHTML = data.map(d => {
+      const cls = d.variacion < 0 ? 'down' : '';
+      const mov = d.movimiento.toLowerCase();
+      return `<div class="report-line ${cls}">
+        La cuenta <strong>${d.cuenta}</strong> pasó de Bs ${fmtNum(d.v2023)} en 2023 a Bs ${fmtNum(d.v2024)} en 2024, registrando una variación de Bs ${fmtNum(d.variacion)}. Esta cuenta <strong>${mov}</strong> entre ambas gestiones.
+      </div>`;
+    }).join('');
+  };
+  render(addCalc(balanceData), 'informeBalance');
+  render(addCalc(resultadosData), 'informeResultados');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ACCORDION
+// ═══════════════════════════════════════════════════════════════
+function toggleAccordion(head) {
+  const body = head.nextElementSibling;
+  const chev = head.querySelector('.chevron');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHART HELPERS
+// ═══════════════════════════════════════════════════════════════
+function toggleChart(id) {
+  const wrap = document.getElementById(id + 'Wrap');
+  if (wrap) wrap.style.display = wrap.style.display === 'none' ? '' : 'none';
+}
+
+function exportChart(id) {
+  const chart = charts[id];
+  if (!chart) return;
+  const a = document.createElement('a');
+  a.href = chart.toBase64Image();
+  a.download = id + '.png';
+  a.click();
+}
+
+let fsChartInstance = null;
+function openFullscreen(id) {
+  const orig = charts[id];
+  if (!orig) return;
+  const dialog = document.getElementById('fsDialog');
+  document.getElementById('fsDialogTitle').textContent = id.replace(/chart/i,'').replace(/([A-Z])/g,' $1').trim();
+  if (fsChartInstance) { fsChartInstance.destroy(); fsChartInstance = null; }
+  const canvas = document.getElementById('fsCanvas');
+  const ctx = canvas.getContext('2d');
+  fsChartInstance = new Chart(ctx, { type: orig.config.type, data: JSON.parse(JSON.stringify(orig.config.data)), options: { ...JSON.parse(JSON.stringify(orig.config.options)), animation: false } });
+  dialog.showModal();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT CSV / XLSX
+// ═══════════════════════════════════════════════════════════════
+function exportTableCSV(tbodyId, filename) {
+  const rows = document.querySelectorAll('#' + tbodyId + ' tr');
+  let csv = 'Cuenta,Valor 2023,Valor 2024,Variación,Movimiento\n';
+  rows.forEach(r => {
+    if (r.style.display === 'none') return;
+    const cells = r.querySelectorAll('td');
+    if (!cells.length) return;
+    csv += Array.from(cells).map(c => '"' + c.textContent.replace(/"/g,'""').trim() + '"').join(',') + '\n';
+  });
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = filename + '.csv'; a.click();
+}
+
+function exportTableXLSX(tbodyId, sheetName, filename) {
+  const rows = document.querySelectorAll('#' + tbodyId + ' tr');
+  const data = [['Cuenta','Valor 2023','Valor 2024','Variación','Movimiento']];
+  rows.forEach(r => {
+    if (r.style.display === 'none') return;
+    const cells = r.querySelectorAll('td');
+    if (!cells.length) return;
+    data.push(Array.from(cells).map(c => c.textContent.trim()));
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, filename + '.xlsx');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DOWNLOAD TEMPLATE
+// ═══════════════════════════════════════════════════════════════
+function downloadTemplate() {
+  const wb = XLSX.utils.book_new();
+
+  // Hoja 1 — Movimiento_Balance
+  const balRows = [['Cuenta','Valor 2023','Valor 2024','Variación','Movimiento']];
+  INITIAL_BALANCE.forEach((d,i) => {
+    const row = i + 2;
+    balRows.push([d.cuenta, d.v2023, d.v2024,
+      { f: `C${row}-B${row}` },
+      { f: `IF(D${row}>0,"Aumentó",IF(D${row}<0,"Disminuyó","Sin cambio"))` }
+    ]);
+  });
+  const ws1 = XLSX.utils.aoa_to_sheet(balRows);
+  ws1['!cols'] = [{wch:30},{wch:20},{wch:20},{wch:20},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Movimiento_Balance');
+
+  // Hoja 2 — Movimiento_Resultados
+  const resRows = [['Cuenta','Valor 2023','Valor 2024','Variación','Movimiento']];
+  INITIAL_RESULTADOS.forEach((d,i) => {
+    const row = i + 2;
+    resRows.push([d.cuenta, d.v2023, d.v2024,
+      { f: `C${row}-B${row}` },
+      { f: `IF(D${row}>0,"Aumentó",IF(D${row}<0,"Disminuyó","Sin cambio"))` }
+    ]);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(resRows);
+  ws2['!cols'] = [{wch:30},{wch:20},{wch:20},{wch:20},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Movimiento_Resultados');
+
+  // Hoja 3 — Instrucciones
+  const instrRows = [
+    ['INSTRUCCIONES DE USO'],
+    [''],
+    ['✓ Editar únicamente valores numéricos en las columnas Valor 2023 y Valor 2024.'],
+    ['✗ No modificar encabezados de columnas.'],
+    ['✗ No modificar nombres de hojas.'],
+    ['✗ No eliminar filas.'],
+    ['✗ No eliminar columnas.'],
+    ['✗ No modificar fórmulas de las columnas Variación y Movimiento.'],
+  ];
+  const ws3 = XLSX.utils.aoa_to_sheet(instrRows);
+  ws3['!cols'] = [{wch:70}];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Instrucciones');
+
+  XLSX.writeFile(wb, 'Plantilla_YPFB_Analisis_Horizontal.xlsx');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOAD EXCEL
+// ═══════════════════════════════════════════════════════════════
+function showStatus(type, msg, showSpinner = false) {
+  const bar = document.getElementById('statusBar');
+  const txt = document.getElementById('statusText');
+  const spin = document.getElementById('statusSpinner');
+  bar.className = 'status-bar show ' + type;
+  txt.textContent = msg;
+  spin.style.display = showSpinner ? 'block' : 'none';
+}
+
+function loadExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  showStatus('processing', 'Procesando archivo...', true);
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+
+      // Validate sheets
+      const required = ['Movimiento_Balance', 'Movimiento_Resultados'];
+      for (const sh of required) {
+        if (!wb.SheetNames.includes(sh)) {
+          showStatus('error', `Error: Hoja faltante — "${sh}"`);
+          return;
+        }
+      }
+
+      const reqCols = ['Cuenta','Valor 2023','Valor 2024'];
+
+      function parseSheet(sheetName) {
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (rows.length < 2) throw new Error(`La hoja "${sheetName}" no contiene datos.`);
+        const headers = rows[0].map(h => String(h).trim());
+        for (const col of reqCols) {
+          if (!headers.includes(col)) throw new Error(`Columna faltante en "${sheetName}": "${col}"`);
+        }
+        const ci = idx => headers.indexOf(idx);
+        const result = [];
+        for (let r = 1; r < rows.length; r++) {
+          const row = rows[r];
+          const cuenta = String(row[ci('Cuenta')] || '').trim();
+          if (!cuenta) continue;
+          const v23 = parseFloat(String(row[ci('Valor 2023')]).replace(',','.'));
+          const v24 = parseFloat(String(row[ci('Valor 2024')]).replace(',','.'));
+          if (isNaN(v23)) throw new Error(`Celda inválida en "${sheetName}" fila ${r+1}, columna "Valor 2023".`);
+          if (isNaN(v24)) throw new Error(`Celda inválida en "${sheetName}" fila ${r+1}, columna "Valor 2024".`);
+          result.push({ cuenta, v2023: v23, v2024: v24 });
+        }
+        if (!result.length) throw new Error(`La hoja "${sheetName}" no contiene filas de datos válidas.`);
+        return result;
+      }
+
+      balanceData    = parseSheet('Movimiento_Balance');
+      resultadosData = parseSheet('Movimiento_Resultados');
+
+      // Update source indicator
+      document.getElementById('sourceIndicatorDot').classList.add('orange');
+      document.getElementById('sourceIndicatorText').textContent = 'Datos Importados: ' + file.name;
+
+      renderAll();
+      showStatus('success', `✓ Archivo cargado correctamente — ${file.name}`);
+    } catch(err) {
+      showStatus('error', '✗ ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════════════════════
+function resetData() {
+  balanceData    = deepClone(INITIAL_BALANCE);
+  resultadosData = deepClone(INITIAL_RESULTADOS);
+  document.getElementById('sourceIndicatorDot').classList.remove('orange');
+  document.getElementById('sourceIndicatorText').textContent = 'Datos Iniciales';
+  renderAll();
+  showStatus('success', '✓ Datos restablecidos a valores originales de YPFB');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+renderAll();
+</script>
+</body>
+</html>
